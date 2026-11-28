@@ -12,6 +12,7 @@ import {
     MessageSquare,
     Percent,
     Tags,
+    UserPlus,
     Users,
     Workflow,
 } from 'lucide-react';
@@ -61,6 +62,7 @@ const principalSection: NavSection = {
     items: [
         { title: 'Dashboard', href: crm.dashboard(), icon: LayoutGrid },
         { title: 'Clientes', href: clients.index(), icon: Users },
+        { title: 'Bolsa', href: '/crm/clients/pool', icon: UserPlus },
     ],
 };
 

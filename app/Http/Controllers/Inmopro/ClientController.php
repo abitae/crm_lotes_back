@@ -21,6 +21,7 @@ use App\Models\Inmopro\ClientType;
 use App\Models\User;
 use App\Services\Inmopro\ClientCrmService;
 use App\Services\Inmopro\ClientDuplicateMergeService;
+use App\Services\Inmopro\ClientReleaseService;
 use App\Services\Inmopro\ClientsExcelImportService;
 use App\Services\Inmopro\ClientsIndexQuery;
 use App\Support\ClientPhoneGuard;
@@ -41,6 +42,7 @@ class ClientController extends Controller
         private ClientsIndexQuery $clientsIndexQuery,
         private ClientCrmService $clientCrmService,
         private ClientDuplicateMergeService $clientDuplicateMergeService,
+        private ClientReleaseService $clientReleaseService,
     ) {}
 
     public function search(Request $request): JsonResponse
@@ -294,6 +296,7 @@ class ClientController extends Controller
             'lots.status',
             'reminders' => fn ($query) => $query->pending()->orderBy('remind_at')->limit(10),
             'crmEvents' => fn ($query) => $query->with('advisor')->limit(50),
+            'advisorAssignments' => fn ($query) => $query->with(['fromAdvisor:id,name', 'toAdvisor:id,name'])->limit(20),
         ]);
 
         $advisorId = (int) $client->advisor_id;
@@ -329,6 +332,7 @@ class ClientController extends Controller
     public function update(UpdateClientRequest $request, Client $client): RedirectResponse
     {
         $validated = $request->validated();
+        $tagsSubmitted = array_key_exists('tag_ids', $validated);
         $tagIds = array_values(array_map('intval', $validated['tag_ids'] ?? []));
         $statusId = array_key_exists('client_status_id', $validated)
             ? ($validated['client_status_id'] !== null ? (int) $validated['client_status_id'] : null)
@@ -338,10 +342,43 @@ class ClientController extends Controller
             unset($validated['phone']);
         }
 
+        $newAdvisorId = (int) $validated['advisor_id'];
+        $advisorChanged = (int) $client->advisor_id !== $newAdvisorId;
+
+        if ($advisorChanged) {
+            unset($validated['advisor_id']);
+        }
+
         $client->update($validated);
 
         /** @var User|null $user */
         $user = $request->user();
+
+        if ($advisorChanged) {
+            $target = Advisor::query()->findOrFail($newAdvisorId);
+            $this->clientReleaseService->reassign($client->fresh() ?? $client, $target, $user);
+            $client->refresh();
+
+            $statusBelongsToTarget = $statusId !== null && ClientStatus::query()
+                ->whereKey($statusId)
+                ->where('advisor_id', $newAdvisorId)
+                ->where('is_active', true)
+                ->exists();
+
+            if (! $statusBelongsToTarget) {
+                $statusId = $client->client_status_id;
+            }
+
+            $tagsBelongToTarget = $tagsSubmitted && ($tagIds === [] || ClientTag::query()
+                ->whereIn('id', $tagIds)
+                ->where('advisor_id', $newAdvisorId)
+                ->where('is_active', true)
+                ->count() === count($tagIds));
+
+            if (! $tagsBelongToTarget) {
+                $tagIds = null;
+            }
+        }
 
         $this->clientCrmService->applyCrmFields(
             $client,

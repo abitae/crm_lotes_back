@@ -8,6 +8,15 @@ import type { BreadcrumbItem } from '@/types';
 type Option = { id: number; name: string; color?: string | null };
 type Lot = { id: number; block: string; number: string; project?: { name: string }; status?: { code: string } };
 type Reminder = { id: number; title: string; remind_at: string };
+type Assignment = {
+    id: number;
+    action: string;
+    source: string;
+    inactive_days?: number | null;
+    created_at?: string;
+    from_advisor?: { name: string } | null;
+    to_advisor?: { name: string } | null;
+};
 type CrmEvent = {
     id: number;
     action: string;
@@ -37,6 +46,7 @@ type Client = {
     lots?: Lot[];
     reminders?: Reminder[];
     crm_events?: CrmEvent[];
+    advisor_assignments?: Assignment[];
 };
 
 export default function ClientsShow({
@@ -104,7 +114,7 @@ export default function ClientsShow({
                         {client.city?.department ? ` · ${client.city.department}` : ''}
                     </p>
                     <p>
-                        Vendedor: {client.advisor?.name ?? '-'}
+                        Vendedor: {client.advisor?.name ?? 'Sin vendedor (bolsa)'}
                         {client.advisor?.team?.name ? ` · ${client.advisor.team.name}` : ''}
                     </p>
                     <p>Referido por: {client.referred_by ?? '-'}</p>
@@ -210,6 +220,35 @@ export default function ClientsShow({
                             )}
                         </div>
                     </div>
+                </section>
+
+                <section className="rounded-2xl border border-slate-200 bg-white p-4">
+                    <h3 className="mb-4 text-lg font-bold text-slate-800">Asignaciones</h3>
+                    {(client.advisor_assignments ?? []).length === 0 ? (
+                        <p className="text-sm text-slate-500">Sin cambios de vendedor registrados.</p>
+                    ) : (
+                        <ul className="space-y-3 text-sm text-slate-600">
+                            {(client.advisor_assignments ?? []).map((assignment) => (
+                                <li key={assignment.id} className="border-b border-slate-100 pb-2 last:border-0">
+                                    <div className="font-medium text-slate-800">
+                                        {assignment.action === 'released'
+                                            ? 'Liberado a la bolsa'
+                                            : assignment.action === 'claimed'
+                                              ? 'Tomado de la bolsa'
+                                              : 'Reasignado'}
+                                    </div>
+                                    <div>
+                                        {assignment.from_advisor?.name ?? 'Bolsa'} → {assignment.to_advisor?.name ?? 'Bolsa'}
+                                    </div>
+                                    <div className="mt-1 text-xs text-slate-400">
+                                        {assignment.created_at ?? ''}
+                                        {assignment.source ? ` · ${assignment.source}` : ''}
+                                        {assignment.inactive_days != null ? ` · ${assignment.inactive_days} días sin interacción` : ''}
+                                    </div>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
                 </section>
 
                 {client.lots && client.lots.length > 0 && (

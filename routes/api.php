@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\v1\Cazador\AttentionTicketTypeController;
 use App\Http\Controllers\Api\v1\Cazador\AuthController;
 use App\Http\Controllers\Api\v1\Cazador\CityController;
 use App\Http\Controllers\Api\v1\Cazador\ClientController;
+use App\Http\Controllers\Api\v1\Cazador\ClientPoolController;
 use App\Http\Controllers\Api\v1\Cazador\ClientStatusController;
 use App\Http\Controllers\Api\v1\Cazador\ClientTagController;
 use App\Http\Controllers\Api\v1\Cazador\DashboardController;
@@ -82,6 +83,8 @@ Route::prefix('v1/cazador')->name('api.v1.cazador.')->group(function (): void {
         Route::get('client-statuses', [ClientStatusController::class, 'index'])->name('client-statuses.index');
         Route::get('client-tags', [ClientTagController::class, 'index'])->name('client-tags.index');
 
+        Route::get('clients/pool', [ClientPoolController::class, 'index'])->name('clients.pool');
+        Route::post('clients/{client}/claim', [ClientPoolController::class, 'claim'])->name('clients.claim');
         Route::get('clients', [ClientController::class, 'index'])->name('clients.index');
         Route::post('clients', [ClientController::class, 'store'])->name('clients.store');
         Route::get('clients/{client}', [ClientController::class, 'show'])->name('clients.show');

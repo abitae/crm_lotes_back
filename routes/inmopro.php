@@ -18,6 +18,7 @@ use App\Http\Controllers\Inmopro\AuditLogController;
 use App\Http\Controllers\Inmopro\CashAccountController;
 use App\Http\Controllers\Inmopro\CityController;
 use App\Http\Controllers\Inmopro\ClientController;
+use App\Http\Controllers\Inmopro\ClientReleaseController;
 use App\Http\Controllers\Inmopro\ClientTypeController;
 use App\Http\Controllers\Inmopro\CommissionController;
 use App\Http\Controllers\Inmopro\CommissionStatusController;
@@ -144,6 +145,9 @@ Route::middleware(['auth', 'verified'])->prefix('inmopro')->name('inmopro.')->gr
         Route::get('clients/export-excel', [ClientController::class, 'exportExcel'])->name('clients.export-excel');
         Route::post('clients/import-preview', [ClientController::class, 'importPreview'])->name('clients.import-preview');
         Route::post('clients/import-confirm', [ClientController::class, 'importConfirm'])->name('clients.import-confirm');
+        Route::get('client-releases', [ClientReleaseController::class, 'index'])->name('client-releases.index');
+        Route::post('client-releases', [ClientReleaseController::class, 'store'])->name('client-releases.store');
+        Route::post('client-releases/{client}/reassign', [ClientReleaseController::class, 'reassign'])->name('client-releases.reassign');
         Route::patch('clients/{client}/crm', [ClientController::class, 'updateCrm'])->name('clients.crm.update');
         Route::resource('clients', ClientController::class);
         Route::resource('client-types', ClientTypeController::class)->parameters(['client-types' => 'client_type']);

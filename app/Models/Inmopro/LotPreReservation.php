@@ -3,6 +3,7 @@
 namespace App\Models\Inmopro;
 
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -70,5 +71,19 @@ class LotPreReservation extends Model
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    /**
+     * Pre-reserva aún no resuelta y no vencida.
+     *
+     * @param  Builder<LotPreReservation>  $query
+     * @return Builder<LotPreReservation>
+     */
+    public function scopeVigente(Builder $query): Builder
+    {
+        return $query->where('status', 'PENDIENTE')
+            ->where(function (Builder $inner): void {
+                $inner->whereNull('expires_at')->orWhere('expires_at', '>', now());
+            });
     }
 }

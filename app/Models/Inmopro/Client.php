@@ -2,15 +2,23 @@
 
 namespace App\Models\Inmopro;
 
+use App\Models\Meta\MetaConversation;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Client extends Model
 {
     protected static function booted(): void
     {
+        static::creating(function (Client $client): void {
+            if ($client->last_interaction_at === null) {
+                $client->last_interaction_at = now();
+            }
+        });
+
         static::saving(function (Client $client): void {
             $client->phone_normalized = self::normalizeNumericSearchValue($client->phone);
             $client->dni_normalized = self::normalizeNumericSearchValue($client->dni);
@@ -38,7 +46,18 @@ class Client extends Model
         'city_id',
         'advisor_id',
         'registered_by_datero_id',
+        'last_interaction_at',
     ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'last_interaction_at' => 'datetime',
+        ];
+    }
 
     /**
      * @return BelongsTo<ClientType, $this>
@@ -82,6 +101,22 @@ class Client extends Model
     }
 
     /**
+     * @return HasOne<ClientCrmEvent, $this>
+     */
+    public function latestCrmEvent(): HasOne
+    {
+        return $this->hasOne(ClientCrmEvent::class, 'client_id')->latestOfMany();
+    }
+
+    /**
+     * @return HasMany<ClientAdvisorAssignment, $this>
+     */
+    public function advisorAssignments(): HasMany
+    {
+        return $this->hasMany(ClientAdvisorAssignment::class, 'client_id')->orderByDesc('id');
+    }
+
+    /**
      * @return BelongsTo<City, $this>
      */
     public function city(): BelongsTo
@@ -114,6 +149,14 @@ class Client extends Model
     }
 
     /**
+     * @return HasMany<LotPreReservation, $this>
+     */
+    public function preReservations(): HasMany
+    {
+        return $this->hasMany(LotPreReservation::class, 'client_id');
+    }
+
+    /**
      * @return HasMany<AttentionTicket, $this>
      */
     public function attentionTickets(): HasMany
@@ -138,10 +181,10 @@ class Client extends Model
     }
 
     /**
-     * @return HasMany<\App\Models\Meta\MetaConversation, $this>
+     * @return HasMany<MetaConversation, $this>
      */
     public function metaConversations(): HasMany
     {
-        return $this->hasMany(\App\Models\Meta\MetaConversation::class, 'client_id');
+        return $this->hasMany(MetaConversation::class, 'client_id');
     }
 }

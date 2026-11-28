@@ -55,6 +55,9 @@ class ClientCrmService
         'ticket.created' => 'Creó ticket de atención',
         'ticket.cancelled' => 'Canceló ticket de atención',
         'pre_reservation.created' => 'Registró pre-reserva',
+        'client.released' => 'Cliente liberado',
+        'client.claimed' => 'Cliente tomado de la bolsa',
+        'client.reassigned' => 'Cliente reasignado',
     ];
 
     /**
@@ -253,7 +256,7 @@ class ClientCrmService
             $meta['preview'] = mb_substr($meta['preview'], 0, 500);
         }
 
-        return ClientCrmEvent::query()->create([
+        $event = ClientCrmEvent::query()->create([
             'client_id' => $client->id,
             'advisor_id' => $advisor?->id ?? $client->advisor_id,
             'user_id' => $user?->id,
@@ -262,6 +265,15 @@ class ClientCrmService
             'label' => $resolvedLabel,
             'meta' => $meta,
         ]);
+
+        if ($action !== 'client.released') {
+            $client->newQuery()->whereKey($client->id)->update([
+                'last_interaction_at' => $event->created_at,
+            ]);
+            $client->last_interaction_at = $event->created_at;
+        }
+
+        return $event;
     }
 
     public function labelFor(string $action): string

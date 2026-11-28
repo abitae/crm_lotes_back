@@ -28,6 +28,7 @@ import {
     Tag,
     Target,
     UserCheck,
+    UserMinus,
     Users,
     WalletCards,
 } from 'lucide-react';
@@ -186,6 +187,7 @@ const managementSections: NavSection[] = [
         items: [
             { title: 'Agenda', href: '/inmopro/agenda', icon: Calendar },
             { title: 'Clientes', href: '/inmopro/clients', icon: Users },
+            { title: 'Liberación', href: '/inmopro/client-releases', icon: UserMinus },
             {
                 title: 'Tipos de cliente',
                 href: '/inmopro/client-types',

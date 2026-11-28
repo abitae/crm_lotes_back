@@ -27,12 +27,12 @@ class InmoproAuditLogger
         $request = app()->runningInConsole() && ! app()->runningUnitTests() ? null : request();
         $routeName = $request?->route()?->getName();
 
-        /** @var User|null $user */
-        $user = auth()->user();
+        $authenticated = auth()->user();
+        $user = $authenticated instanceof User ? $authenticated : null;
 
         $log = InmoproAuditLog::query()->create([
             'user_id' => $user?->id,
-            'user_name' => $user?->name,
+            'user_name' => $user?->name ?? (is_object($authenticated) && isset($authenticated->name) ? $authenticated->name : null),
             'action' => $action,
             'method' => $request ? strtoupper($request->method()) : 'CLI',
             'route_name' => is_string($routeName) ? $routeName : null,

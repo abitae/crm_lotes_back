@@ -9,6 +9,7 @@ use App\Http\Controllers\Crm\Auth\ResetPinController;
 use App\Http\Controllers\Crm\AutomationFlowController;
 use App\Http\Controllers\Crm\BroadcastController;
 use App\Http\Controllers\Crm\ClientController;
+use App\Http\Controllers\Crm\ClientPoolController;
 use App\Http\Controllers\Crm\CommissionController;
 use App\Http\Controllers\Crm\DashboardController;
 use App\Http\Controllers\Crm\GoogleCalendarController;
@@ -47,6 +48,8 @@ Route::prefix('crm')->name('crm.')->group(function (): void {
 
         Route::get('dashboard', [DashboardController::class, 'show'])->name('dashboard');
 
+        Route::get('clients/pool', [ClientPoolController::class, 'index'])->name('clients.pool');
+        Route::post('clients/{client}/claim', [ClientPoolController::class, 'claim'])->name('clients.claim');
         Route::get('clients', [ClientController::class, 'index'])->name('clients.index');
         Route::get('clients/search', [ClientController::class, 'search'])->name('clients.search');
         Route::get('clients/create', [ClientController::class, 'create'])->name('clients.create');
