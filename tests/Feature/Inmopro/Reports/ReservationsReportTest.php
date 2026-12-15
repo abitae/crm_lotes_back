@@ -19,6 +19,12 @@ class ReservationsReportTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withoutVite();
+    }
+
     public function test_reservations_detail_lists_reserved_lots_in_date_range(): void
     {
         $this->travelTo(Carbon::parse('2026-03-15 12:00:00'));
@@ -157,7 +163,7 @@ class ReservationsReportTest extends TestCase
 
         $lines = preg_split("/\r\n|\n|\r/", preg_replace('/^\xEF\xBB\xBF/', '', $content) ?? '') ?: [];
         $this->assertSame(
-            'Cliente;Adelanto;Monto;Proyecto;MZ;Lote;Estado;Asesor;Grupo;Fecha contrato;Fecha límite pago',
+            'Cliente;Adelanto;Monto;Proyecto;MZ;Lote;Estado;Asesor;Grupo;"Fecha contrato";"Fecha límite pago"',
             $lines[0] ?? '',
         );
         $this->assertStringContainsString('María López', $content);
