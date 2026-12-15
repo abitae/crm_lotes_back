@@ -19,7 +19,7 @@
         "laravel/socialite": "^5.30",
         "laravel/tinker": "^3.0",
         "laravel/wayfinder": "^0.1.9",
-        "maatwebsite/excel": "^3.1",
+        "maatwebsite/excel": "^4.0",
         "mpdf/mpdf": "^8.3",
         "spatie/laravel-google-cloud-storage": "^2.4",
         "spatie/laravel-permission": "^7.2"
