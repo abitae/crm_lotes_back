@@ -20,6 +20,9 @@ class ReservationsDetailReportController extends Controller
 {
     use ExportsReportDetail;
 
+    /** @var list<int> */
+    private const PER_PAGE_OPTIONS = [20, 40, 80];
+
     public function __construct(
         private readonly ReportDateRangeResolver $dateRangeResolver,
         private readonly LotReportQueryBuilder $lotQueryBuilder,
@@ -36,23 +39,10 @@ class ReservationsDetailReportController extends Controller
     {
         $payload = $this->buildPayload($request, forExport: true);
         $payload['tableHeaders'] = [
-            'Celular', 'N° op.', 'Adelanto', 'Monto', 'Proyecto', 'MZ', 'Lote', 'Estado', 'Asesor', 'Grupo', 'F. contrato', 'F. límite',
+            'Cliente', 'Adelanto', 'Monto', 'Proyecto', 'MZ', 'Lote', 'Estado', 'Asesor', 'Grupo', 'F. contrato', 'F. límite',
         ];
         $payload['tableBody'] = array_map(
-            fn (array $row) => [
-                $row['client_phone'] ?? '',
-                $row['operation_number'] ?? '',
-                number_format((float) $row['advance'], 2),
-                number_format((float) $row['price'], 2),
-                $row['project_name'] ?? '',
-                $row['block'] ?? '',
-                (string) $row['number'],
-                $row['status_name'] ?? '',
-                $row['advisor_name'] ?? '',
-                $row['team_name'] ?? '',
-                $row['contract_date'] ?? '',
-                $row['payment_limit_date'] ?? '',
-            ],
+            fn (array $row) => $this->detailCells($row),
             $payload['rows']
         );
 
@@ -66,24 +56,11 @@ class ReservationsDetailReportController extends Controller
         return $this->csvResponse(
             'detalle-reservas',
             [
-                'Celular', 'N° operación', 'Adelanto', 'Monto', 'Proyecto', 'MZ', 'Lote',
+                'Cliente', 'Adelanto', 'Monto', 'Proyecto', 'MZ', 'Lote',
                 'Estado', 'Asesor', 'Grupo', 'Fecha contrato', 'Fecha límite pago',
             ],
             fn () => array_map(
-                fn (array $row) => [
-                    $row['client_phone'] ?? '',
-                    $row['operation_number'] ?? '',
-                    number_format((float) $row['advance'], 2, '.', ''),
-                    number_format((float) $row['price'], 2, '.', ''),
-                    $row['project_name'] ?? '',
-                    $row['block'] ?? '',
-                    (string) $row['number'],
-                    $row['status_name'] ?? '',
-                    $row['advisor_name'] ?? '',
-                    $row['team_name'] ?? '',
-                    $row['contract_date'] ?? '',
-                    $row['payment_limit_date'] ?? '',
-                ],
+                fn (array $row) => $this->detailCells($row, plainNumbers: true),
                 $payload['rows']
             )
         );
@@ -104,6 +81,9 @@ class ReservationsDetailReportController extends Controller
             'end_date' => $dateRange['end_date'],
             'include_prereserva' => $includePreReserva,
             'include_inactive' => $request->boolean('include_inactive'),
+            'per_page' => in_array($request->integer('per_page'), self::PER_PAGE_OPTIONS, true)
+                ? $request->integer('per_page')
+                : 20,
         ];
 
         $statusCodes = [LotStatus::CODE_RESERVADO];
@@ -127,7 +107,7 @@ class ReservationsDetailReportController extends Controller
             $rows = $lots->map(fn ($lot) => $this->lotSerializer->toRow($lot))->all();
             $pagination = null;
         } else {
-            $paginator = $query->paginate(25)->withQueryString();
+            $paginator = $query->paginate($filters['per_page'])->withQueryString();
             $rows = collect($paginator->items())->map(fn ($lot) => $this->lotSerializer->toRow($lot))->all();
             $pagination = [
                 'data' => $rows,
@@ -150,6 +130,34 @@ class ReservationsDetailReportController extends Controller
             'generatedAt' => now()->format('d/m/Y H:i'),
             'exportBaseUrl' => '/inmopro/reports/reservations',
             ...$this->filterOptions->all($request),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @return list<string>
+     */
+    private function detailCells(array $row, bool $plainNumbers = false): array
+    {
+        $advance = $plainNumbers
+            ? number_format((float) $row['advance'], 2, '.', '')
+            : number_format((float) $row['advance'], 2);
+        $price = $plainNumbers
+            ? number_format((float) $row['price'], 2, '.', '')
+            : number_format((float) $row['price'], 2);
+
+        return [
+            (string) ($row['client_name'] ?? ''),
+            $advance,
+            $price,
+            (string) ($row['project_name'] ?? ''),
+            (string) ($row['block'] ?? ''),
+            (string) ($row['number'] ?? ''),
+            (string) ($row['status_name'] ?? ''),
+            (string) ($row['advisor_name'] ?? ''),
+            (string) ($row['team_name'] ?? ''),
+            (string) ($row['contract_date'] ?? ''),
+            (string) ($row['payment_limit_date'] ?? ''),
         ];
     }
 }
